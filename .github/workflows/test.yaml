@@ -1,0 +1,42 @@
+name: Restore key prefix test
+
+on:
+  push:
+    branches: [restore-key-test]
+
+# A writes an entry under the job id integration-test-s3, B writes a newer entry under an unrelated
+# job id, and C (job id integration-test, read-only) restores. If the "same OS + job id" restore
+# key matches by prefix, C restores A's entry. If it matches the job id exactly, C falls through to
+# "most recent entry for the same OS" and restores B's entry.
+jobs:
+  integration-test-s3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: 17, distribution: temurin }
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with: { cache-read-only: false }
+      - run: ./gradlew resolve -Pmarker=s3
+
+  decoy:
+    needs: integration-test-s3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: 17, distribution: temurin }
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with: { cache-read-only: false }
+      - run: ./gradlew resolve -Pmarker=decoy
+
+  integration-test:
+    needs: decoy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: 17, distribution: temurin }
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with: { cache-read-only: true }
+      - run: ./gradlew --offline resolve -Pmarker=s3 || echo "offline resolve failed"
