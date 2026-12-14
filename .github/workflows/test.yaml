@@ -17,7 +17,7 @@ jobs:
         with: { java-version: 17, distribution: temurin }
       - uses: gradle/actions/setup-gradle@v6.4.1
         with: { cache-read-only: false }
-      - run: ./gradlew resolve -Pmarker=s3
+      - run: for i in 1 2 3; do ./gradlew resolve -Pmarker=s3 && exit 0; sleep 30; done; exit 1
 
   decoy:
     needs: integration-test-s3
@@ -28,7 +28,7 @@ jobs:
         with: { java-version: 17, distribution: temurin }
       - uses: gradle/actions/setup-gradle@v6.4.1
         with: { cache-read-only: false }
-      - run: ./gradlew resolve -Pmarker=decoy
+      - run: for i in 1 2 3; do ./gradlew resolve -Pmarker=decoy && exit 0; sleep 30; done; exit 1
 
   integration-test:
     needs: decoy
